@@ -1,0 +1,42 @@
+server:
+  port: 8082
+spring:
+  application:
+    name: ai-support-client-nacos
+#  main:
+#    web-application-type: none
+  ai:
+    openai:
+      api-key: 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
+      base-url: https://integrate.api.nvidia.com
+      chat:
+        options:
+          model: minimaxai/minimax-m2.1
+    alibaba:
+      mcp:
+        nacos:
+          client:
+            enabled: true
+            streamable:
+              connections:
+                server1:
+                  service-name: ai-support-server-mcp # Nacos 中对应 MCP Server 的服务名
+                  version: 1.0.0 # Nacos 中对应 MCP Server 的版本号
+            configs:
+              server1:
+                namespace: public
+                server-addr: 192.168.192.1:8848
+                username: nacos
+                password: nacos
+    mcp:
+      client:
+        enabled: true
+        name: mcp-client-nacos
+        version: 0.0.1
+        initialized: true
+        request-timeout: 600s
+        type: SYNC
+        toolcallback:
+          enabled: true
+        root-change-notification: true
+

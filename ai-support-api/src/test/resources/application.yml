@@ -1,0 +1,9 @@
+server:
+  port: 8081
+
+spring:
+  application:
+    name: ai-support-api-mock-biz
+
+ai-support:
+  server-url: http://localhost:8080

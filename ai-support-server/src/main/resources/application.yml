@@ -1,0 +1,16 @@
+spring:
+  application:
+    name: ai-support-server-mcp
+  ai:
+    mcp:
+      server:
+        name: ai-support-server-mcp   # MCP 服务名称
+        version: 1.0.0            # 服务版本
+        type: SYNC                # 调用类型：SYNC（同步）或 ASYNC（异步）
+        instructions: "This mcp server provides AI tools for business systems"
+        protocol: STREAMABLE
+        request-timeout: 20s
+        streamable-http:
+          mcp-endpoint: /mcp
+          keep-alive-interval: 30s
+          disallow-delete: false

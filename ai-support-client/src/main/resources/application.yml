@@ -1,0 +1,28 @@
+server:
+  port: 8082
+spring:
+  application:
+    name: ai-support-client
+#  main:
+#    web-application-type: none
+  ai:
+    openai:
+      api-key: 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
+      base-url: https://integrate.api.nvidia.com
+      chat:
+        options:
+          model: minimaxai/minimax-m2.1
+    mcp:
+      client:
+        enabled: true
+        name: ai-support-client
+        version: 1.0.0
+        request-timeout: 600s
+        type: SYNC
+        toolcallback:
+          enabled: true
+        streamable-http:
+          connections:
+            server1:
+              url: http://localhost:8080
+
