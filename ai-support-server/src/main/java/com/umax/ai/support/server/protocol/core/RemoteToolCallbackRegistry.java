@@ -1,6 +1,7 @@
-package com.umax.ai.support.server.remote;
+package com.umax.ai.support.server.protocol.core;
 
 import com.umax.ai.support.common.model.ToolRegistration;
+import com.umax.ai.support.common.model.ToolRegistration.ProtocolType;
 import io.modelcontextprotocol.server.McpServerFeatures;
 import io.modelcontextprotocol.server.McpSyncServer;
 import org.springframework.beans.factory.ObjectProvider;
@@ -10,9 +11,6 @@ import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.logging.Logger;
 
-/**
- * 远程工具注册表，管理所有通过 API 注册的远程工具。
- */
 @Component
 public class RemoteToolCallbackRegistry {
 
@@ -21,22 +19,25 @@ public class RemoteToolCallbackRegistry {
     private final CopyOnWriteArrayList<RemoteToolCallback> callbacks = new CopyOnWriteArrayList<>();
     private final ObjectProvider<McpSyncServer> mcpSyncServerProvider;
     private final List<RemoteToolRefreshHook> refreshHooks;
+    private final ToolInvokerRegistry invokerRegistry;
 
     public RemoteToolCallbackRegistry(ObjectProvider<McpSyncServer> mcpSyncServerProvider,
-                                      List<RemoteToolRefreshHook> refreshHooks) {
+                                      List<RemoteToolRefreshHook> refreshHooks,
+                                      ToolInvokerRegistry invokerRegistry) {
         this.mcpSyncServerProvider = mcpSyncServerProvider;
         this.refreshHooks = refreshHooks;
+        this.invokerRegistry = invokerRegistry;
     }
 
-    /**
-     * 注册远程工具。同名工具会被覆盖。
-     */
     public void register(ToolRegistration registration) {
+        ProtocolType protocol = registration.getProtocolType() != null ? registration.getProtocolType() : ProtocolType.HTTP;
+        ToolInvoker invoker = invokerRegistry.getInvoker(protocol);
+
         callbacks.removeIf(cb -> cb.getName().equals(registration.getName()));
-        RemoteToolCallback callback = new RemoteToolCallback(registration);
+        RemoteToolCallback callback = new RemoteToolCallback(registration, invoker);
         callbacks.add(callback);
         mcpSyncServerProvider.ifAvailable(server -> refreshServerTool(server, callback));
-        log.info("[ai-support] Remote tool registered: " + registration.getName() + " → " + registration.getEndpoint());
+        log.info("[ai-support] Remote tool registered: " + registration.getName() + " → " + registration.getEndpoint() + " [" + protocol + "]");
     }
 
     public List<McpServerFeatures.SyncToolSpecification> getToolSpecifications() {

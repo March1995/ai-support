@@ -18,4 +18,7 @@ public @interface AiTool {
 
     /** 工具描述，AI 模型据此判断何时调用 */
     String description();
+
+    /** 协议类型，默认 HTTP */
+    String protocol() default "HTTP";
 }

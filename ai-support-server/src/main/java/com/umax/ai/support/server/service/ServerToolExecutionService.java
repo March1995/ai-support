@@ -2,7 +2,7 @@ package com.umax.ai.support.server.service;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.umax.ai.support.server.remote.RemoteToolCallbackRegistry;
+import com.umax.ai.support.server.protocol.core.RemoteToolCallbackRegistry;
 import io.modelcontextprotocol.server.McpServerFeatures;
 import io.modelcontextprotocol.spec.McpSchema;
 import org.springframework.beans.factory.ObjectProvider;

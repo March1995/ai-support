@@ -1,4 +1,4 @@
-package com.umax.ai.support.server.remote;
+package com.umax.ai.support.server.registry;
 
 import com.alibaba.cloud.ai.mcp.nacos.service.NacosMcpOperationService;
 import com.alibaba.cloud.ai.mcp.register.NacosMcpRegisterProperties;
@@ -12,6 +12,8 @@ import com.alibaba.nacos.api.ai.model.mcp.McpToolMeta;
 import com.alibaba.nacos.api.ai.model.mcp.McpToolSpecification;
 import com.alibaba.nacos.api.ai.model.mcp.registry.ServerVersionDetail;
 import com.alibaba.nacos.api.exception.NacosException;
+import com.umax.ai.support.server.protocol.core.RemoteToolCallback;
+import com.umax.ai.support.server.protocol.core.RemoteToolRefreshHook;
 import io.modelcontextprotocol.server.McpSyncServer;
 import io.modelcontextprotocol.spec.McpSchema;
 import org.springframework.ai.mcp.server.common.autoconfigure.properties.McpServerProperties;

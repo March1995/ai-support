@@ -7,3 +7,4 @@ spring:
 
 ai-support:
   server-url: http://localhost:8080
+  grpc-port: 9090

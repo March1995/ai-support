@@ -3,7 +3,9 @@ package com.umax.ai.support.api.register;
 import com.umax.ai.support.api.annotation.AiParam;
 import com.umax.ai.support.api.annotation.AiTool;
 import com.umax.ai.support.common.model.ToolRegistration;
+import com.umax.ai.support.common.model.ToolRegistration.EndpointSpec;
 import com.umax.ai.support.common.model.ToolRegistration.ParamSchema;
+import com.umax.ai.support.common.model.ToolRegistration.ProtocolType;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.ApplicationContext;
 import org.springframework.core.annotation.AnnotatedElementUtils;
@@ -43,9 +45,13 @@ public class AiToolScanner {
     @Value("${server.port:8080}")
     private String serverPort;
 
+    @Value("${ai-support.grpc-port:}")
+    private String grpcPort;
+
     public List<ToolRegistration> scan(ApplicationContext context) {
         List<ToolRegistration> registrations = new ArrayList<>();
         String effectiveBaseUrl = resolveBaseUrl();
+        String grpcEndpoint = resolveGrpcEndpoint();
 
         for (String beanName : context.getBeanDefinitionNames()) {
             Object bean;
@@ -70,17 +76,21 @@ public class AiToolScanner {
                 }
 
                 String methodMapping = extractMethodMapping(method);
-                String endpoint = effectiveBaseUrl + classMapping + methodMapping;
+                ProtocolType protocol = ProtocolType.from(aiTool.protocol());
                 String httpMethod = extractHttpMethod(method);
+                EndpointSpec endpointSpec = buildEndpoint(protocol, effectiveBaseUrl, grpcEndpoint, classMapping, methodMapping, httpMethod);
                 List<ParamSchema> params = extractParams(method);
 
-                registrations.add(new ToolRegistration(
+                ToolRegistration registration = new ToolRegistration(
                         aiTool.name(),
                         aiTool.description(),
-                        endpoint,
+                        endpointSpec.asText(),
                         httpMethod,
                         params
-                ));
+                );
+                registration.setProtocolType(protocol);
+                registration.setEndpointSpec(endpointSpec);
+                registrations.add(registration);
             }
         }
         return registrations;
@@ -91,6 +101,23 @@ public class AiToolScanner {
             return baseUrl.endsWith("/") ? baseUrl.substring(0, baseUrl.length() - 1) : baseUrl;
         }
         return "http://localhost:" + serverPort;
+    }
+
+    private String resolveGrpcEndpoint() {
+        String port = (grpcPort != null && !grpcPort.isBlank()) ? grpcPort : serverPort;
+        return "localhost:" + port;
+    }
+
+    private EndpointSpec buildEndpoint(ProtocolType protocol,
+                                       String effectiveBaseUrl,
+                                       String grpcEndpoint,
+                                       String classMapping,
+                                       String methodMapping,
+                                       String httpMethod) {
+        if (protocol == ProtocolType.GRPC) {
+            return EndpointSpec.grpc(grpcEndpoint);
+        }
+        return EndpointSpec.http(effectiveBaseUrl + classMapping + methodMapping, httpMethod);
     }
 
     private String extractClassMapping(Class<?> clazz) {

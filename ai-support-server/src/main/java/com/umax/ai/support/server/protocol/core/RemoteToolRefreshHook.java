@@ -1,4 +1,4 @@
-package com.umax.ai.support.server.remote;
+package com.umax.ai.support.server.protocol.core;
 
 import io.modelcontextprotocol.server.McpSyncServer;
 

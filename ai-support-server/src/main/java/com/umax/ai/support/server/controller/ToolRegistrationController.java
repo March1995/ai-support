@@ -1,7 +1,7 @@
 package com.umax.ai.support.server.controller;
 
 import com.umax.ai.support.common.model.ToolRegistration;
-import com.umax.ai.support.server.remote.RemoteToolCallbackRegistry;
+import com.umax.ai.support.server.protocol.core.RemoteToolCallbackRegistry;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;

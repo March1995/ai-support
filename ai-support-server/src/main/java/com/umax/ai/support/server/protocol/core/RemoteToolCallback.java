@@ -1,44 +1,34 @@
-package com.umax.ai.support.server.remote;
+package com.umax.ai.support.server.protocol.core;
 
-import com.umax.ai.support.common.model.ToolRegistration;
-import com.umax.ai.support.common.model.ToolRegistration.ParamSchema;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
+import com.umax.ai.support.common.model.ToolRegistration;
+import com.umax.ai.support.common.model.ToolRegistration.ParamSchema;
 import io.modelcontextprotocol.server.McpServerFeatures;
 import io.modelcontextprotocol.spec.McpSchema;
 import org.springframework.ai.tool.ToolCallback;
 import org.springframework.ai.tool.definition.ToolDefinition;
 
-import java.net.URI;
-import java.net.http.HttpClient;
-import java.net.http.HttpRequest;
-import java.net.http.HttpResponse;
-import java.time.Duration;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
-/**
- * 远程工具回调，实现 Spring AI ToolCallback。
- * execute 时通过 HTTP 调用业务系统的 endpoint。
- */
 public class RemoteToolCallback implements ToolCallback {
 
     private static final Logger log = Logger.getLogger(RemoteToolCallback.class.getName());
     private static final ObjectMapper MAPPER = new ObjectMapper();
-    private static final HttpClient HTTP_CLIENT = HttpClient.newBuilder()
-            .connectTimeout(Duration.ofSeconds(5))
-            .build();
 
     private final ToolRegistration registration;
     private final ToolDefinition toolDefinition;
+    private final ToolInvoker invoker;
 
-    public RemoteToolCallback(ToolRegistration registration) {
+    public RemoteToolCallback(ToolRegistration registration, ToolInvoker invoker) {
         this.registration = registration;
+        this.invoker = invoker;
         this.toolDefinition = ToolDefinition.builder()
                 .name(registration.getName())
                 .description(registration.getDescription())
@@ -54,29 +44,23 @@ public class RemoteToolCallback implements ToolCallback {
     @Override
     public String call(String toolInput) {
         try {
-            HttpRequest.Builder requestBuilder = HttpRequest.newBuilder()
-                    .uri(URI.create(registration.getEndpoint()))
-                    .header("Content-Type", "application/json")
-                    .timeout(Duration.ofSeconds(30));
-
-            if ("GET".equalsIgnoreCase(registration.getHttpMethod())) {
-                requestBuilder.GET();
-            } else {
-                requestBuilder.POST(HttpRequest.BodyPublishers.ofString(toolInput));
-            }
-
-            HttpResponse<String> response = HTTP_CLIENT.send(requestBuilder.build(), HttpResponse.BodyHandlers.ofString());
-
-            if (response.statusCode() >= 200 && response.statusCode() < 300) {
-                return response.body();
-            } else {
-                String error = "Remote tool [" + registration.getName() + "] returned status " + response.statusCode();
-                log.warning(error + ": " + response.body());
-                return "{\"error\":\"" + error + "\"}";
-            }
+            Map<String, Object> arguments = parseArguments(toolInput);
+            return invoker.invoke(registration, arguments);
         } catch (Exception e) {
             log.log(Level.SEVERE, "Failed to call remote tool: " + registration.getName(), e);
             return "{\"error\":\"Failed to call remote tool: " + e.getMessage() + "\"}";
+        }
+    }
+
+    private Map<String, Object> parseArguments(String toolInput) {
+        if (toolInput == null || toolInput.isBlank()) {
+            return Collections.emptyMap();
+        }
+        try {
+            return MAPPER.readValue(toolInput, new TypeReference<Map<String, Object>>() {});
+        } catch (Exception e) {
+            log.warning("Failed to parse tool input: " + toolInput + ", error: " + e.getMessage());
+            return Collections.emptyMap();
         }
     }
 

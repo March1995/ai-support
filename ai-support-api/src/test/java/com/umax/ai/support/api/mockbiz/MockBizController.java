@@ -17,7 +17,7 @@ public class MockBizController {
     }
 
     @PostMapping("/order-summary")
-    @AiTool(name = "biz.order_summary", description = "Summarize an order by order number")
+    @AiTool(name = "biz.order_summary", description = "Summarize an order by order number", protocol = "GRPC")
     public String orderSummary(@RequestBody OrderSummaryRequest request) {
         if ("SO-1001".equals(request.getOrderNo())) {
             return "SO-1001|PAID|99.00";
